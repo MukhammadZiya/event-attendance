@@ -8,6 +8,7 @@ import { IconBack, IconCheckCircle, IconError, IconFlash, IconWarn } from "@/lib
 
 type Result =
   | { status: "checked_in" | "already"; participant: { fullName: string; phone: string; attending: boolean }; checkedInAt: string }
+  | { status: "wrong_program"; participant: { fullName: string }; programName: string }
   | { status: "not_found" | "invalid" | "error"; message?: string };
 
 const fmt = (iso: string, lang: Lang) => new Date(iso).toLocaleTimeString(locale(lang), { hour: "2-digit", minute: "2-digit", second: "2-digit" });
@@ -24,7 +25,7 @@ function beep(ok: boolean) {
   try { navigator.vibrate?.(ok ? 80 : [60, 60, 60]); } catch {}
 }
 
-export default function Scanner({ lang, t }: { lang: Lang; t: Dict }) {
+export default function Scanner({ programId, programName, lang, t }: { programId: string; programName: string; lang: Lang; t: Dict }) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const scannerRef = useRef<QrScannerType | null>(null);
   const busyRef = useRef(false);
@@ -67,7 +68,7 @@ export default function Scanner({ lang, t }: { lang: Lang; t: Dict }) {
     setProcessing(true);
     let r: Result;
     try {
-      const res = await fetch("/api/admin/checkin", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: data }) });
+      const res = await fetch("/api/admin/checkin", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ programId, code: data }) });
       if (res.status === 401) { window.location.reload(); return; }
       r = await res.json();
     } catch {
@@ -88,8 +89,8 @@ export default function Scanner({ lang, t }: { lang: Lang; t: Dict }) {
   return (
     <div className="scanner-page">
       <div className="scanner-top">
-        <Link href="/admin" className="icon-btn" aria-label="Back"><IconBack /></Link>
-        <div className="t">{t.scanTitle}</div>
+        <Link href={`/admin/p/${programId}`} className="icon-btn" aria-label="Back"><IconBack /></Link>
+        <div className="t" style={{ minWidth: 0 }}><div style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{programName}</div><div style={{ fontSize: 13, opacity: .75 }}>{t.scanTitle}</div></div>
         {count > 0 && <span className="chip green" style={{ marginRight: 4 }}>+{count}</span>}
         {hasFlash && (
           <button className="icon-btn" aria-label="Flashlight" onClick={() => scannerRef.current?.toggleFlash()}><IconFlash /></button>
@@ -135,6 +136,15 @@ export default function Scanner({ lang, t }: { lang: Lang; t: Dict }) {
                 <span>{t.rsvp}</span><span>{result.participant.attending ? t.rsvpYes : t.rsvpNo}</span>
               </div>
             </>
+          ) : result.status === "wrong_program" ? (
+            <div className="status bad" style={{ marginBottom: 24 }}>
+              <div className="ic"><IconError size={30} /></div>
+              <div>
+                <div className="h">{t.wrongProgram}</div>
+                <div style={{ fontWeight: 500, margin: "2px 0" }}>{result.participant.fullName}</div>
+                <div className="muted">{tf(t.wrongProgramText, { name: result.programName })}</div>
+              </div>
+            </div>
           ) : (
             <div className="status bad" style={{ marginBottom: 24 }}>
               <div className="ic"><IconError size={30} /></div>

@@ -4,10 +4,10 @@ import Link from "next/link";
 import { IconDownload, IconShare } from "@/lib/icons";
 import type { Dict } from "@/lib/i18n";
 
-export default function TicketActions({ png, name, id, t }: { png: string; name: string; id: string; t: Dict }) {
+export default function TicketActions({ png, name, id, programId, t }: { png: string; name: string; id: string; programId: string; t: Dict }) {
   useEffect(() => {
-    try { localStorage.setItem("ticket", JSON.stringify({ id, name })); } catch {}
-  }, [id, name]);
+    try { localStorage.setItem(`ticket:${programId}`, JSON.stringify({ id, name })); } catch {}
+  }, [id, name, programId]);
 
   async function share() {
     const url = window.location.origin + "/ticket/" + id;
@@ -25,7 +25,7 @@ export default function TicketActions({ png, name, id, t }: { png: string; name:
         <IconDownload size={18} /> {t.downloadQr}
       </a>
       <button className="btn btn-outline" onClick={share}><IconShare size={18} /> {t.shareLink}</button>
-      <Link className="btn btn-text" href="/">{t.backToForm}</Link>
+      <Link className="btn btn-text" href={`/p/${programId}`}>{t.backToForm}</Link>
     </div>
   );
 }

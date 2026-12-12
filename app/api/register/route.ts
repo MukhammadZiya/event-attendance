@@ -8,6 +8,7 @@ export async function POST(req: Request) {
   } catch {
     return NextResponse.json({ errors: { form: "generic" } }, { status: 400 });
   }
+  const programId = String(body.programId ?? "");
   const fullName = String(body.fullName ?? "").trim();
   const phone = String(body.phone ?? "").trim();
   const attending = body.attending;
@@ -19,7 +20,10 @@ export async function POST(req: Request) {
   if (attending !== true && attending !== false) errors.attending = "attending";
   if (Object.keys(errors).length) return NextResponse.json({ errors }, { status: 422 });
 
-  const result = await registerParticipant({ fullName, phone, attending: attending as boolean });
-  if (!result.ok) return NextResponse.json({ errors: { phone: "phoneTaken" } }, { status: 409 });
+  const result = await registerParticipant(programId, { fullName, phone, attending: attending as boolean });
+  if (!result.ok) {
+    if (result.error === "phoneTaken") return NextResponse.json({ errors: { phone: "phoneTaken" } }, { status: 409 });
+    return NextResponse.json({ errors: { form: "closed" } }, { status: 409 });
+  }
   return NextResponse.json({ id: result.participant.id, existing: result.existing });
 }

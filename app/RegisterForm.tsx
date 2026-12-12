@@ -3,11 +3,14 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { IconQr } from "@/lib/icons";
-import { fmt, type Dict } from "@/lib/i18n";
+import { fmt, fmtDate, type Dict } from "@/lib/i18n";
+
+type ProgramInfo = { id: string; name: string; date: string; description: string; open: boolean };
 
 type Errors = Partial<Record<"fullName" | "phone" | "attending" | "form", string>>;
 
-export default function RegisterForm({ eventName, t }: { eventName: string; t: Dict }) {
+export default function RegisterForm({ program, t }: { program: ProgramInfo; t: Dict }) {
+  const storeKey = `ticket:${program.id}`;
   const router = useRouter();
   const [fullName, setFullName] = useState("");
   const [phone, setPhone] = useState("");
@@ -18,10 +21,10 @@ export default function RegisterForm({ eventName, t }: { eventName: string; t: D
 
   useEffect(() => {
     try {
-      const t = JSON.parse(localStorage.getItem("ticket") || "null");
+      const t = JSON.parse(localStorage.getItem(storeKey) || "null");
       if (t?.id) setSavedTicket(t);
     } catch {}
-  }, []);
+  }, [storeKey]);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -37,17 +40,17 @@ export default function RegisterForm({ eventName, t }: { eventName: string; t: D
       const res = await fetch("/api/register", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ fullName, phone, attending }),
+        body: JSON.stringify({ programId: program.id, fullName, phone, attending }),
       });
       const data = await res.json();
       if (!res.ok) {
         const codes: Record<string, string> = data.errors || { form: "generic" };
-        const map: Record<string, string> = { fullName: t.errFullName, phone: t.errPhone, attending: t.errAttending, phoneTaken: t.errPhoneTaken, generic: t.errGeneric };
+        const map: Record<string, string> = { fullName: t.errFullName, phone: t.errPhone, attending: t.errAttending, phoneTaken: t.errPhoneTaken, closed: t.errClosed, generic: t.errGeneric };
         setErrors(Object.fromEntries(Object.entries(codes).map(([k, v]) => [k, map[v] || t.errGeneric])));
         setBusy(false);
         return;
       }
-      localStorage.setItem("ticket", JSON.stringify({ id: data.id, name: fullName.trim() }));
+      localStorage.setItem(storeKey, JSON.stringify({ id: data.id, name: fullName.trim() }));
       router.push(`/ticket/${data.id}${data.existing ? "?updated=1" : "?new=1"}`);
     } catch {
       setErrors({ form: t.errNetwork });
@@ -72,14 +75,17 @@ export default function RegisterForm({ eventName, t }: { eventName: string; t: D
       )}
 
       <div className="card accent">
-        <h1>{eventName}</h1>
+        <h1>{program.name}</h1>
+        {program.date && <div style={{ fontWeight: 500, marginBottom: 6 }}>{fmtDate(program.date)}</div>}
+        {program.description && <div style={{ marginBottom: 8, whiteSpace: "pre-line" }}>{program.description}</div>}
         <div className="muted">
-          {t.intro}
+          {program.open ? t.intro : t.regClosed}
         </div>
         <hr className="divider" />
         <div className="small"><span className="required">*</span> <span className="muted">{t.requiredNote}</span></div>
       </div>
 
+      {program.open && (<>
       <div className="card">
         {errors.form && <div className="banner error">{errors.form}</div>}
 
@@ -119,6 +125,7 @@ export default function RegisterForm({ eventName, t }: { eventName: string; t: D
         </button>
         <button type="button" className="btn btn-text" onClick={clear} disabled={busy}>{t.clear}</button>
       </div>
+      </>)}
     </form>
   );
 }

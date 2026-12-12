@@ -2,9 +2,9 @@ import { notFound } from "next/navigation";
 import QRCode from "qrcode";
 import AppBar from "@/lib/AppBar";
 import { EVENT_NAME, QR_PREFIX } from "@/lib/config";
-import { getCheckIn, getParticipant } from "@/lib/store";
+import { getCheckIn, getParticipant, getProgram } from "@/lib/store";
 import { getDict } from "@/lib/lang";
-import { locale } from "@/lib/i18n";
+import { fmtDate, locale } from "@/lib/i18n";
 import { IconCheckCircle } from "@/lib/icons";
 import TicketActions from "./TicketActions";
 
@@ -21,7 +21,7 @@ export default async function TicketPage({
   const sp = await searchParams;
   const p = await getParticipant(id);
   if (!p) notFound();
-  const [checkin, { lang, t }] = await Promise.all([getCheckIn(id), getDict()]);
+  const [checkin, { lang, t }, program] = await Promise.all([getCheckIn(p), getDict(), getProgram(p.programId)]);
 
   const payload = QR_PREFIX + p.id;
   const svg = await QRCode.toString(payload, { type: "svg", errorCorrectionLevel: "M", margin: 1, color: { dark: "#202124", light: "#ffffff" } });
@@ -39,7 +39,8 @@ export default async function TicketPage({
           <div className="banner info no-print"><IconCheckCircle size={20} /><div>{t.regUpdated}</div></div>
         )}
         <div className="card ticket">
-          <div className="muted small" style={{ textTransform: "uppercase", letterSpacing: 1 }}>{EVENT_NAME} · {t.entryPass}</div>
+          <div className="muted small" style={{ textTransform: "uppercase", letterSpacing: 1 }}>{t.entryPass}</div>
+          {program && <div className="program-title">{program.name}{program.date ? ` · ${fmtDate(program.date)}` : ""}</div>}
           <div className="qr" dangerouslySetInnerHTML={{ __html: svg }} />
           <p className="name">{p.fullName}</p>
           <div style={{ marginTop: 8 }}>
@@ -55,7 +56,7 @@ export default async function TicketPage({
             <div><span>{t.phone}</span>{p.phone}</div>
           </div>
           <p className="muted small" style={{ marginTop: 16 }}>{t.showAtEntrance} {p.id.slice(0, 8).toUpperCase()}</p>
-          <TicketActions png={png} name={p.fullName} id={p.id} t={t} />
+          <TicketActions png={png} name={p.fullName} id={p.id} programId={p.programId} t={t} />
         </div>
       </main>
     </>

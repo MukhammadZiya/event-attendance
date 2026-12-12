@@ -1,9 +1,12 @@
 "use client";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+import QRCode from "qrcode";
 import Link from "next/link";
 import AppBar from "@/lib/AppBar";
-import { fmt, locale, type Dict, type Lang } from "@/lib/i18n";
-import { IconCheck, IconDelete, IconDownload, IconLogout, IconRefresh, IconScan, IconSearch, IconUndo } from "@/lib/icons";
+import { fmt, fmtDate, locale, type Dict, type Lang } from "@/lib/i18n";
+import ProgramDialog from "./ProgramDialog";
+import { IconBack, IconCheck, IconDelete, IconDownload, IconQr, IconRefresh, IconScan, IconSearch, IconShare, IconUndo } from "@/lib/icons";
 
 export type Row = {
   id: string; fullName: string; phone: string;
@@ -28,7 +31,14 @@ const csvTime = (iso: string) => {
 
 type Tab = "all" | "in" | "waiting" | "no";
 
-export default function Dashboard({ eventName, lang, t }: { eventName: string; lang: Lang; t: Dict }) {
+type Program = { id: string; name: string; date: string; description: string; open: boolean };
+
+export default function Dashboard({ program: initialProgram, lang, t }: { program: Program; lang: Lang; t: Dict }) {
+  const router = useRouter();
+  const [program, setProgram] = useState(initialProgram);
+  const [editing, setEditing] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const pid = program.id;
   const [rows, setRows] = useState<Row[] | null>(null);
   const [error, setError] = useState("");
   const [q, setQ] = useState("");
@@ -40,13 +50,13 @@ export default function Dashboard({ eventName, lang, t }: { eventName: string; l
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await fetch("/api/admin/participants", { cache: "no-store" });
+      const res = await fetch(`/api/admin/participants?program=${pid}`, { cache: "no-store" });
       if (res.status === 401) { window.location.reload(); return; }
       const data = await res.json();
       setRows(data.participants); setError("");
     } catch { setError(t.loadError); }
     setLoading(false);
-  }, []);
+  }, [pid, t.loadError]);
 
   useEffect(() => {
     load();
@@ -73,22 +83,44 @@ export default function Dashboard({ eventName, lang, t }: { eventName: string; l
 
   async function manualCheckIn(r: Row) {
     if (!confirm(fmt(t.confirmCheckIn, { name: r.fullName }))) return;
-    await fetch("/api/admin/checkin", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: r.id }) });
+    await fetch("/api/admin/checkin", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ programId: pid, id: r.id }) });
     load();
   }
   async function undo(r: Row) {
     if (!confirm(fmt(t.confirmUndo, { name: r.fullName }))) return;
-    await fetch("/api/admin/checkin", { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: r.id }) });
+    await fetch("/api/admin/checkin", { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ programId: pid, id: r.id }) });
     load();
   }
   async function remove(r: Row) {
     if (!confirm(fmt(t.confirmDelete, { name: r.fullName }))) return;
-    await fetch("/api/admin/participants", { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: r.id }) });
+    await fetch("/api/admin/participants", { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ programId: pid, id: r.id }) });
     load();
   }
-  async function logout() {
-    await fetch("/api/admin/logout", { method: "POST" });
-    window.location.reload();
+  const regUrl = `${origin}/p/${pid}`;
+
+  async function patchProgram(patch: Partial<Program>) {
+    const res = await fetch(`/api/admin/programs/${pid}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(patch) });
+    if (!res.ok) throw new Error();
+    setProgram((await res.json()).program);
+  }
+  async function removeProgram() {
+    if (!confirm(fmt(t.confirmDeleteProgram, { name: program.name, n: rows?.length ?? 0 }))) return;
+    await fetch(`/api/admin/programs/${pid}`, { method: "DELETE" });
+    router.push("/admin");
+  }
+  async function copyLink() {
+    try { await navigator.clipboard.writeText(regUrl); setCopied(true); setTimeout(() => setCopied(false), 1500); } catch {}
+  }
+  async function shareLink() {
+    if (navigator.share) { try { await navigator.share({ title: program.name, url: regUrl }); } catch {} }
+    else copyLink();
+  }
+  async function downloadPoster() {
+    const url = await QRCode.toDataURL(regUrl, { width: 1000, margin: 3, color: { dark: "#202124", light: "#ffffff" } });
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `QR-${program.name.replace(/[^\p{L}\p{N}]+/gu, "_")}.png`;
+    a.click();
   }
 
   function exportCsv() {
@@ -102,7 +134,7 @@ export default function Dashboard({ eventName, lang, t }: { eventName: string; l
     const blob = new Blob(["﻿" + [head.join(","), ...lines].join("\n")], { type: "text/csv;charset=utf-8" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = `attendance-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.download = `${program.name.replace(/[^\p{L}\p{N}]+/gu, "_")}-${new Date().toISOString().slice(0, 10)}.csv`;
     a.click();
   }
 
@@ -110,16 +142,40 @@ export default function Dashboard({ eventName, lang, t }: { eventName: string; l
 
   return (
     <>
-      <AppBar title={eventName} sub={t.attendance} href="/admin" lang={lang}>
+      <AppBar title={program.name} sub={t.attendance} href="/admin" lang={lang}>
         <button className="icon-btn" title={t.refresh} onClick={load} aria-label={t.refresh}>
           {loading ? <span className="spinner dark" /> : <IconRefresh />}
         </button>
         <button className="icon-btn" title={t.exportCsv} onClick={exportCsv} aria-label={t.exportCsv}><IconDownload /></button>
-        <button className="icon-btn" title={t.signOut} onClick={logout} aria-label={t.signOut}><IconLogout /></button>
       </AppBar>
 
       <main className="container wide" style={{ paddingBottom: 100 }}>
+        <Link href="/admin" className="back-link"><IconBack size={18} /> {t.allPrograms}</Link>
         {error && <div className="banner error">{error}</div>}
+
+        <div className="card" style={{ marginBottom: 16 }}>
+          <div style={{ display: "flex", alignItems: "flex-start", gap: 12 }}>
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <h2 style={{ fontSize: 20 }}>{program.name}</h2>
+              {program.date && <div className="muted">{fmtDate(program.date)}</div>}
+            </div>
+            <span className={`chip ${program.open ? "blue" : "red"}`}>{program.open ? t.open : t.closed}</span>
+          </div>
+          <div style={{ marginTop: 16, fontWeight: 500 }}>{t.regLinkTitle}</div>
+          <div className="muted small">{t.regLinkHelp}</div>
+          <div className="link-box"><span style={{ flex: 1 }}>{regUrl}</span></div>
+          <div className="btn-row">
+            <button className="btn btn-primary btn-sm" onClick={copyLink}>{copied ? t.copied : t.copy}</button>
+            <button className="btn btn-outline btn-sm" onClick={shareLink}><IconShare size={16} /> {t.share}</button>
+            <button className="btn btn-outline btn-sm" onClick={downloadPoster}><IconQr size={16} /> {t.qrPoster}</button>
+          </div>
+          <hr className="divider" />
+          <div className="btn-row" style={{ marginTop: 0 }}>
+            <button className="btn btn-outline btn-sm" onClick={() => patchProgram({ open: !program.open })}>{program.open ? t.closeReg : t.openReg}</button>
+            <button className="btn btn-text btn-sm" onClick={() => setEditing(true)}>{t.edit}</button>
+            <button className="btn btn-danger btn-sm" onClick={removeProgram}>{t.deleteProgram}</button>
+          </div>
+        </div>
 
         <div className="stats">
           <div className="stat"><div className="label">{t.statRegistered}</div><div className="value">{stats.total}</div></div>
@@ -178,10 +234,15 @@ export default function Dashboard({ eventName, lang, t }: { eventName: string; l
             ))
           )}
         </div>
-        <p className="footer">{t.regLink} <Link href="/">{origin}/</Link></p>
       </main>
 
-      <Link href="/admin/scan" className="fab"><IconScan /> {t.scanQr}</Link>
+      {editing && (
+        <ProgramDialog t={t} title={t.editProgram} submitLabel={t.save}
+          initial={{ name: program.name, date: program.date, description: program.description }}
+          onSubmit={async (v) => { await patchProgram(v); setEditing(false); }}
+          onClose={() => setEditing(false)} />
+      )}
+      <Link href={`/admin/p/${pid}/scan`} className="fab"><IconScan /> {t.scanQr}</Link>
     </>
   );
 }
