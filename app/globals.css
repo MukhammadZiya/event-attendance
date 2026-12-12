@@ -273,3 +273,12 @@ button { font-family: inherit; }
   body { background: #fff; }
   .card { border: 0; }
 }
+
+/* ---------- Language switch ---------- */
+.lang-switch { display: inline-flex; border: 1px solid var(--border); border-radius: 16px; overflow: hidden; flex: none; }
+.lang-switch button {
+  border: 0; background: var(--surface); color: var(--text-2);
+  font-size: 12px; font-weight: 500; padding: 6px 10px; cursor: pointer; letter-spacing: .5px;
+}
+.lang-switch button.active { background: var(--blue-tint); color: var(--blue); }
+.scanner-top .lang-switch { border-color: rgba(255,255,255,.3); }

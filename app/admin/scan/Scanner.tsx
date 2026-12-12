@@ -2,13 +2,15 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import type QrScannerType from "qr-scanner";
+import LangSwitch from "@/lib/LangSwitch";
+import { fmt as tf, locale, type Dict, type Lang } from "@/lib/i18n";
 import { IconBack, IconCheckCircle, IconError, IconFlash, IconWarn } from "@/lib/icons";
 
 type Result =
   | { status: "checked_in" | "already"; participant: { fullName: string; phone: string; birthDate: string; attending: boolean }; checkedInAt: string }
   | { status: "not_found" | "invalid" | "error"; message?: string };
 
-const fmt = (iso: string) => new Date(iso).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+const fmt = (iso: string, lang: Lang) => new Date(iso).toLocaleTimeString(locale(lang), { hour: "2-digit", minute: "2-digit", second: "2-digit" });
 
 function beep(ok: boolean) {
   try {
@@ -22,7 +24,7 @@ function beep(ok: boolean) {
   try { navigator.vibrate?.(ok ? 80 : [60, 60, 60]); } catch {}
 }
 
-export default function Scanner() {
+export default function Scanner({ lang, t }: { lang: Lang; t: Dict }) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const scannerRef = useRef<QrScannerType | null>(null);
   const busyRef = useRef(false);
@@ -69,7 +71,7 @@ export default function Scanner() {
       if (res.status === 401) { window.location.reload(); return; }
       r = await res.json();
     } catch {
-      r = { status: "error", message: "Network error — check the connection and scan again." };
+      r = { status: "error", message: t.scanNetworkErr };
     }
     setProcessing(false);
     setResult(r);
@@ -87,11 +89,12 @@ export default function Scanner() {
     <div className="scanner-page">
       <div className="scanner-top">
         <Link href="/admin" className="icon-btn" aria-label="Back"><IconBack /></Link>
-        <div className="t">Scan entry pass</div>
+        <div className="t">{t.scanTitle}</div>
         {count > 0 && <span className="chip green" style={{ marginRight: 4 }}>+{count}</span>}
         {hasFlash && (
           <button className="icon-btn" aria-label="Flashlight" onClick={() => scannerRef.current?.toggleFlash()}><IconFlash /></button>
         )}
+        <LangSwitch lang={lang} />
       </div>
       <div className="scanner-view">
         <video ref={videoRef} playsInline muted />
@@ -99,19 +102,19 @@ export default function Scanner() {
           <>
             <div className="scanner-frame">{!processing && <div className="laser" />}</div>
             <div className="scanner-hint">
-              {processing ? <span style={{ display: "inline-flex", gap: 10, alignItems: "center" }}><span className="spinner" /> Checking…</span> : "Point the camera at the participant's QR code"}
+              {processing ? <span style={{ display: "inline-flex", gap: 10, alignItems: "center" }}><span className="spinner" /> {t.checking}</span> : t.pointCamera}
             </div>
           </>
         )}
-        {camState === "starting" && <div className="scanner-msg"><div><span className="spinner" style={{ display: "inline-block" }} /><p>Starting camera…</p></div></div>}
+        {camState === "starting" && <div className="scanner-msg"><div><span className="spinner" style={{ display: "inline-block" }} /><p>{t.startingCamera}</p></div></div>}
         {camState === "denied" && (
           <div className="scanner-msg"><div>
-            <p style={{ fontSize: 18 }}>Camera access is blocked</p>
-            <p style={{ opacity: .8 }}>Allow camera access for this site in your browser settings, then reload the page.</p>
-            <button className="btn btn-primary" onClick={() => window.location.reload()}>Reload</button>
+            <p style={{ fontSize: 18 }}>{t.cameraBlocked}</p>
+            <p style={{ opacity: .8 }}>{t.cameraBlockedText}</p>
+            <button className="btn btn-primary" onClick={() => window.location.reload()}>{t.reload}</button>
           </div></div>
         )}
-        {camState === "nocam" && <div className="scanner-msg"><p>No camera found on this device.</p></div>}
+        {camState === "nocam" && <div className="scanner-msg"><p>{t.noCamera}</p></div>}
       </div>
 
       {result && (
@@ -122,27 +125,27 @@ export default function Scanner() {
               <div className={`status ${result.status === "checked_in" ? "ok" : "warn"}`}>
                 <div className="ic">{result.status === "checked_in" ? <IconCheckCircle size={30} /> : <IconWarn size={28} />}</div>
                 <div>
-                  <div className="h">{result.status === "checked_in" ? "Checked in" : "Already checked in"}</div>
-                  <div className="muted">{result.status === "checked_in" ? `Arrived at ${fmt(result.checkedInAt)}` : `First scanned at ${fmt(result.checkedInAt)}`}</div>
+                  <div className="h">{result.status === "checked_in" ? t.checkedIn : t.alreadyCheckedIn}</div>
+                  <div className="muted">{tf(result.status === "checked_in" ? t.arrivedAt : t.firstScannedAt, { t: fmt(result.checkedInAt, lang) })}</div>
                 </div>
               </div>
               <div className="kv">
-                <span>Name</span><b style={{ fontSize: 17 }}>{result.participant.fullName}</b>
-                <span>Birth date</span><span>{result.participant.birthDate}</span>
-                <span>Phone</span><span>{result.participant.phone}</span>
-                <span>RSVP</span><span>{result.participant.attending ? "Yes, coming" : "Said No (registered as not coming)"}</span>
+                <span>{t.name}</span><b style={{ fontSize: 17 }}>{result.participant.fullName}</b>
+                <span>{t.birthDate}</span><span>{result.participant.birthDate.split("-").reverse().join(".")}</span>
+                <span>{t.phone}</span><span>{result.participant.phone}</span>
+                <span>{t.rsvp}</span><span>{result.participant.attending ? t.rsvpYes : t.rsvpNo}</span>
               </div>
             </>
           ) : (
             <div className="status bad" style={{ marginBottom: 24 }}>
               <div className="ic"><IconError size={30} /></div>
               <div>
-                <div className="h">{result.status === "error" ? "Could not check in" : "Invalid QR code"}</div>
-                <div className="muted">{result.status === "error" ? result.message : "This code is not a registered pass for this event."}</div>
+                <div className="h">{result.status === "error" ? t.couldNotCheckIn : t.invalidQr}</div>
+                <div className="muted">{result.status === "error" ? result.message : t.invalidQrText}</div>
               </div>
             </div>
           )}
-          <button className="btn btn-primary btn-lg btn-block" onClick={next} autoFocus>Scan next</button>
+          <button className="btn btn-primary btn-lg btn-block" onClick={next} autoFocus>{t.scanNext}</button>
         </div>
       )}
     </div>

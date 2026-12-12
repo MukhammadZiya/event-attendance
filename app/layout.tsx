@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Roboto } from "next/font/google";
 import { EVENT_NAME } from "@/lib/config";
+import { getLang } from "@/lib/lang";
 import "./globals.css";
 
 const roboto = Roboto({ subsets: ["latin", "cyrillic"], weight: ["400", "500", "700"], variable: "--font-roboto" });
@@ -16,9 +17,9 @@ export const viewport: Viewport = {
   themeColor: "#ffffff",
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={roboto.variable}>
+    <html lang={await getLang()} className={roboto.variable}>
       <body>{children}</body>
     </html>
   );

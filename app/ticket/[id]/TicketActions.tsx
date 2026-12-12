@@ -2,8 +2,9 @@
 import { useEffect } from "react";
 import Link from "next/link";
 import { IconDownload, IconShare } from "@/lib/icons";
+import type { Dict } from "@/lib/i18n";
 
-export default function TicketActions({ png, name, id }: { png: string; name: string; id: string }) {
+export default function TicketActions({ png, name, id, t }: { png: string; name: string; id: string; t: Dict }) {
   useEffect(() => {
     try { localStorage.setItem("ticket", JSON.stringify({ id, name })); } catch {}
   }, [id, name]);
@@ -11,20 +12,20 @@ export default function TicketActions({ png, name, id }: { png: string; name: st
   async function share() {
     const url = window.location.origin + "/ticket/" + id;
     if (navigator.share) {
-      try { await navigator.share({ title: "My event pass", url }); } catch {}
+      try { await navigator.share({ title: name, url }); } catch {}
     } else {
       await navigator.clipboard.writeText(url);
-      alert("Link copied");
+      alert(t.linkCopied);
     }
   }
 
   return (
     <div className="no-print" style={{ display: "flex", gap: 8, justifyContent: "center", marginTop: 16, flexWrap: "wrap" }}>
       <a className="btn btn-primary" href={png} download={`QR-${name.replace(/[^\p{L}\p{N}]+/gu, "_")}.png`}>
-        <IconDownload size={18} /> Download QR
+        <IconDownload size={18} /> {t.downloadQr}
       </a>
-      <button className="btn btn-outline" onClick={share}><IconShare size={18} /> Share link</button>
-      <Link className="btn btn-text" href="/">Back to form</Link>
+      <button className="btn btn-outline" onClick={share}><IconShare size={18} /> {t.shareLink}</button>
+      <Link className="btn btn-text" href="/">{t.backToForm}</Link>
     </div>
   );
 }
