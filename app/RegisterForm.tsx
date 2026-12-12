@@ -5,12 +5,11 @@ import Link from "next/link";
 import { IconQr } from "@/lib/icons";
 import { fmt, type Dict } from "@/lib/i18n";
 
-type Errors = Partial<Record<"fullName" | "birthDate" | "phone" | "attending" | "form", string>>;
+type Errors = Partial<Record<"fullName" | "phone" | "attending" | "form", string>>;
 
 export default function RegisterForm({ eventName, t }: { eventName: string; t: Dict }) {
   const router = useRouter();
   const [fullName, setFullName] = useState("");
-  const [birthDate, setBirthDate] = useState("");
   const [phone, setPhone] = useState("");
   const [attending, setAttending] = useState<boolean | null>(null);
   const [errors, setErrors] = useState<Errors>({});
@@ -28,7 +27,6 @@ export default function RegisterForm({ eventName, t }: { eventName: string; t: D
     e.preventDefault();
     const errs: Errors = {};
     if (fullName.trim().length < 3) errs.fullName = t.errFullName;
-    if (!birthDate) errs.birthDate = t.errBirthDate;
     if (phone.replace(/\D/g, "").length < 7) errs.phone = t.errPhone;
     if (attending === null) errs.attending = t.errAttending;
     setErrors(errs);
@@ -39,12 +37,12 @@ export default function RegisterForm({ eventName, t }: { eventName: string; t: D
       const res = await fetch("/api/register", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ fullName, birthDate, phone, attending }),
+        body: JSON.stringify({ fullName, phone, attending }),
       });
       const data = await res.json();
       if (!res.ok) {
         const codes: Record<string, string> = data.errors || { form: "generic" };
-        const map: Record<string, string> = { fullName: t.errFullName, birthDate: t.errBirthDate, phone: t.errPhone, attending: t.errAttending, phoneTaken: t.errPhoneTaken, generic: t.errGeneric };
+        const map: Record<string, string> = { fullName: t.errFullName, phone: t.errPhone, attending: t.errAttending, phoneTaken: t.errPhoneTaken, generic: t.errGeneric };
         setErrors(Object.fromEntries(Object.entries(codes).map(([k, v]) => [k, map[v] || t.errGeneric])));
         setBusy(false);
         return;
@@ -58,7 +56,7 @@ export default function RegisterForm({ eventName, t }: { eventName: string; t: D
   }
 
   function clear() {
-    setFullName(""); setBirthDate(""); setPhone(""); setAttending(null); setErrors({});
+    setFullName(""); setPhone(""); setAttending(null); setErrors({});
   }
 
   return (
@@ -90,14 +88,6 @@ export default function RegisterForm({ eventName, t }: { eventName: string; t: D
             onChange={(e) => setFullName(e.target.value)} maxLength={100} />
           <label htmlFor="fullName">{t.fullName} <span className="required">*</span></label>
           <div className="help">{errors.fullName || t.fullNameHelp}</div>
-        </div>
-
-        <div className={`field ${errors.birthDate ? "error" : ""}`}>
-          <input id="birthDate" type="date" placeholder=" " autoComplete="bday" value={birthDate}
-            max={new Date().toISOString().slice(0, 10)} min="1900-01-01"
-            onChange={(e) => setBirthDate(e.target.value)} />
-          <label htmlFor="birthDate">{t.birthDate} <span className="required">*</span></label>
-          {errors.birthDate && <div className="help">{errors.birthDate}</div>}
         </div>
 
         <div className={`field ${errors.phone ? "error" : ""}`}>

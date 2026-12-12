@@ -27,8 +27,6 @@ export default async function TicketPage({
   const svg = await QRCode.toString(payload, { type: "svg", errorCorrectionLevel: "M", margin: 1, color: { dark: "#202124", light: "#ffffff" } });
   const png = await QRCode.toDataURL(payload, { errorCorrectionLevel: "M", margin: 2, width: 720, color: { dark: "#202124", light: "#ffffff" } });
 
-  const [y, m, d] = p.birthDate.split("-");
-  const birth = `${d}.${m}.${y}`;
 
   return (
     <>
@@ -53,8 +51,7 @@ export default async function TicketPage({
               <span className="chip grey">{t.notAttending}</span>
             )}
           </div>
-          <div className="meta">
-            <div><span>{t.birthDate}</span>{birth}</div>
+          <div className="meta" style={{ gridTemplateColumns: "1fr" }}>
             <div><span>{t.phone}</span>{p.phone}</div>
           </div>
           <p className="muted small" style={{ marginTop: 16 }}>{t.showAtEntrance} {p.id.slice(0, 8).toUpperCase()}</p>

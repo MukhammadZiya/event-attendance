@@ -6,7 +6,7 @@ import { fmt, locale, type Dict, type Lang } from "@/lib/i18n";
 import { IconCheck, IconDelete, IconDownload, IconLogout, IconRefresh, IconScan, IconSearch, IconUndo } from "@/lib/icons";
 
 export type Row = {
-  id: string; fullName: string; birthDate: string; phone: string;
+  id: string; fullName: string; phone: string;
   attending: boolean; registeredAt: string; checkedInAt: string | null;
 };
 
@@ -95,7 +95,7 @@ export default function Dashboard({ eventName, lang, t }: { eventName: string; l
     const head = t.csvHead.split(",");
     const esc = (v: string) => `"${v.replace(/"/g, '""')}"`;
     const lines = (rows || []).map((r) => [
-      r.fullName, r.birthDate, r.phone, r.attending ? t.yes : t.no,
+      r.fullName, r.phone, r.attending ? t.yes : t.no,
       csvTime(r.registeredAt), r.checkedInAt ? t.yes : t.no,
       r.checkedInAt ? csvTime(r.checkedInAt) : "",
     ].map((v) => esc(String(v))).join(","));
@@ -155,7 +155,7 @@ export default function Dashboard({ eventName, lang, t }: { eventName: string; l
                 <div className="avatar" style={{ background: colorFor(r.fullName) }}>{initials(r.fullName)}</div>
                 <div className="info">
                   <div className="n">{r.fullName}</div>
-                  <div className="s">{r.phone} · {t.born} {r.birthDate.split("-").reverse().join(".")}</div>
+                  <div className="s">{r.phone}</div>
                   <div style={{ marginTop: 6 }}>
                     {r.checkedInAt ? (
                       <span className="chip green" title="Check-in time"><IconCheck size={16} /> {t.arrived} {fmtTime(r.checkedInAt, lang)}</span>

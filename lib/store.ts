@@ -7,7 +7,6 @@ import { randomUUID } from "crypto";
 export type Participant = {
   id: string;
   fullName: string;
-  birthDate: string; // YYYY-MM-DD
   phone: string;
   attending: boolean;
   registeredAt: string; // ISO
@@ -143,7 +142,6 @@ export async function registerParticipant(
   const participant: Participant = {
     id: randomUUID(),
     fullName: input.fullName.trim().replace(/\s+/g, " "),
-    birthDate: input.birthDate,
     phone,
     attending: input.attending,
     registeredAt: new Date().toISOString(),

@@ -97,7 +97,7 @@ const en = {
   invalidQrText: "This code is not a registered pass for this event.",
   scanNetworkErr: "Network error — check the connection and scan again.",
   scanNext: "Scan next",
-  csvHead: "Full name,Birth date,Phone,Coming,Registered at,Checked in,Check-in time",
+  csvHead: "Full name,Phone,Coming,Registered at,Checked in,Check-in time",
 };
 
 export type Dict = typeof en;
@@ -198,7 +198,7 @@ const uz: Dict = {
   invalidQrText: "Bu kod ushbu tadbir uchun ro‘yxatdan o‘tgan chipta emas.",
   scanNetworkErr: "Tarmoq xatosi — internetni tekshirib, qayta skanerlang.",
   scanNext: "Keyingisini skanerlash",
-  csvHead: "Ism-familiya,Tug‘ilgan sana,Telefon,Keladi,Ro‘yxatdan o‘tgan vaqti,Keldi,Kelgan vaqti",
+  csvHead: "Ism-familiya,Telefon,Keladi,Ro‘yxatdan o‘tgan vaqti,Keldi,Kelgan vaqti",
 };
 
 export const dicts: Record<Lang, Dict> = { en, uz };

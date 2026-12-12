@@ -9,20 +9,17 @@ export async function POST(req: Request) {
     return NextResponse.json({ errors: { form: "generic" } }, { status: 400 });
   }
   const fullName = String(body.fullName ?? "").trim();
-  const birthDate = String(body.birthDate ?? "").trim();
   const phone = String(body.phone ?? "").trim();
   const attending = body.attending;
 
   const errors: Record<string, string> = {};
   if (fullName.length < 3 || fullName.length > 100) errors.fullName = "fullName";
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(birthDate) || isNaN(Date.parse(birthDate)) || new Date(birthDate) > new Date())
-    errors.birthDate = "birthDate";
   const digits = phone.replace(/[^\d]/g, "");
   if (digits.length < 7 || digits.length > 15) errors.phone = "phone";
   if (attending !== true && attending !== false) errors.attending = "attending";
   if (Object.keys(errors).length) return NextResponse.json({ errors }, { status: 422 });
 
-  const result = await registerParticipant({ fullName, birthDate, phone, attending: attending as boolean });
+  const result = await registerParticipant({ fullName, phone, attending: attending as boolean });
   if (!result.ok) return NextResponse.json({ errors: { phone: "phoneTaken" } }, { status: 409 });
   return NextResponse.json({ id: result.participant.id, existing: result.existing });
 }

@@ -7,7 +7,7 @@ import { fmt as tf, locale, type Dict, type Lang } from "@/lib/i18n";
 import { IconBack, IconCheckCircle, IconError, IconFlash, IconWarn } from "@/lib/icons";
 
 type Result =
-  | { status: "checked_in" | "already"; participant: { fullName: string; phone: string; birthDate: string; attending: boolean }; checkedInAt: string }
+  | { status: "checked_in" | "already"; participant: { fullName: string; phone: string; attending: boolean }; checkedInAt: string }
   | { status: "not_found" | "invalid" | "error"; message?: string };
 
 const fmt = (iso: string, lang: Lang) => new Date(iso).toLocaleTimeString(locale(lang), { hour: "2-digit", minute: "2-digit", second: "2-digit" });
@@ -131,7 +131,6 @@ export default function Scanner({ lang, t }: { lang: Lang; t: Dict }) {
               </div>
               <div className="kv">
                 <span>{t.name}</span><b style={{ fontSize: 17 }}>{result.participant.fullName}</b>
-                <span>{t.birthDate}</span><span>{result.participant.birthDate.split("-").reverse().join(".")}</span>
                 <span>{t.phone}</span><span>{result.participant.phone}</span>
                 <span>{t.rsvp}</span><span>{result.participant.attending ? t.rsvpYes : t.rsvpNo}</span>
               </div>
