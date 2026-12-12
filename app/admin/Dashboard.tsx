@@ -13,7 +13,18 @@ export type Row = {
 const COLORS = ["#1a73e8", "#d93025", "#188038", "#e37400", "#9334e6", "#007b83", "#c5221f", "#1967d2", "#b06000", "#3c4043"];
 const colorFor = (s: string) => COLORS[[...s].reduce((a, c) => a + c.charCodeAt(0), 0) % COLORS.length];
 const initials = (n: string) => n.split(" ").filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
-const fmtTime = (iso: string, lang: Lang) => new Date(iso).toLocaleString(locale(lang), { hour: "2-digit", minute: "2-digit", day: "numeric", month: "short" });
+const fmtTime = (iso: string, lang: Lang) => {
+  const d = new Date(iso);
+  const p = (n: number) => String(n).padStart(2, "0");
+  if (lang === "uz") return `${p(d.getDate())}.${p(d.getMonth() + 1)}, ${p(d.getHours())}:${p(d.getMinutes())}`;
+  return d.toLocaleString(locale(lang), { hour: "2-digit", minute: "2-digit", day: "numeric", month: "short" });
+};
+
+const csvTime = (iso: string) => {
+  const d = new Date(iso);
+  const p = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+};
 
 type Tab = "all" | "in" | "waiting" | "no";
 
@@ -85,8 +96,8 @@ export default function Dashboard({ eventName, lang, t }: { eventName: string; l
     const esc = (v: string) => `"${v.replace(/"/g, '""')}"`;
     const lines = (rows || []).map((r) => [
       r.fullName, r.birthDate, r.phone, r.attending ? t.yes : t.no,
-      new Date(r.registeredAt).toLocaleString(), r.checkedInAt ? t.yes : t.no,
-      r.checkedInAt ? new Date(r.checkedInAt).toLocaleString() : "",
+      csvTime(r.registeredAt), r.checkedInAt ? t.yes : t.no,
+      r.checkedInAt ? csvTime(r.checkedInAt) : "",
     ].map((v) => esc(String(v))).join(","));
     const blob = new Blob(["﻿" + [head.join(","), ...lines].join("\n")], { type: "text/csv;charset=utf-8" });
     const a = document.createElement("a");
