@@ -16,7 +16,7 @@ Mobile-first event registration with personal QR passes and a camera check-in sc
 | `ADMIN_PASSWORD` | Password for `/admin` (required) |
 | `SESSION_SECRET` | Random string used to sign the admin session |
 | `EVENT_NAME` | Title shown on all pages |
-| `BLOB_READ_WRITE_TOKEN` | Set automatically when a Vercel Blob store is connected to the project (Storage → Create → Blob). Data is stored as private blobs. Without it, data goes to `.data/` locally. |
+| `KV_REST_API_URL`, `KV_REST_API_TOKEN` | Upstash Redis connection, set automatically when the Redis store is connected to the Vercel project. All keys use the `ea:` prefix, so the database can be shared. Without them, data goes to `.data/db.json` locally. |
 
 ## Run locally
 

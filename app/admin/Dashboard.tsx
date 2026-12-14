@@ -60,7 +60,7 @@ export default function Dashboard({ program: initialProgram, lang, t }: { progra
 
   useEffect(() => {
     load();
-    const t = setInterval(load, 15000);
+    const t = setInterval(() => { if (document.visibilityState === "visible") load(); }, 30000);
     return () => clearInterval(t);
   }, [load]);
 
