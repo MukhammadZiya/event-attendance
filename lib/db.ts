@@ -32,7 +32,17 @@ function upstash(): Hashes {
     async hset(key, values) { await redis.hset(k(key), values); },
     async hsetnx(key, field, value) { return (await redis.hsetnx(k(key), field, value)) === 1; },
     async hdel(key, ...fields) { if (fields.length) await redis.hdel(k(key), ...fields); },
-    async hgetall(key) { return ((await redis.hgetall<Record<string, string>>(k(key))) ?? {}) as Record<string, string>; },
+    async hgetall(key) {
+      // With automaticDeserialization off, Upstash returns HGETALL as a flat [field, value, ...] array.
+      const raw = (await redis.hgetall(k(key))) as unknown;
+      if (!raw) return {};
+      if (Array.isArray(raw)) {
+        const out: Record<string, string> = {};
+        for (let i = 0; i + 1 < raw.length; i += 2) out[String(raw[i])] = String(raw[i + 1]);
+        return out;
+      }
+      return Object.fromEntries(Object.entries(raw as Record<string, unknown>).map(([f, v]) => [f, typeof v === "string" ? v : JSON.stringify(v)]));
+    },
     async hlenMany(keys) {
       if (!keys.length) return [];
       const p = redis.pipeline();
